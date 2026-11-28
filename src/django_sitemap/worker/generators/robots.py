@@ -9,6 +9,7 @@ from process_logger import ProcessLogger
 
 from django_sitemap import settings
 from django_sitemap.worker.generators.base import BaseSitemapGenerator
+from django_sitemap.worker.generators.paths import domain_dir
 
 
 class RobotsTxtGenerator(BaseSitemapGenerator):
@@ -16,7 +17,7 @@ class RobotsTxtGenerator(BaseSitemapGenerator):
         super().__init__("robots", *args, **kwargs)
         self.set_logger(ProcessLogger("ROBOTS_TXT_GENERATOR", module="django_sitemap"))
 
-        self.channels_sitemaps_dir = os.path.join(settings.SITEMAP_PATH, self.domain_sitemap.idx)
+        self.channels_sitemaps_dir = domain_dir(settings.SITEMAP_PATH, self.domain_sitemap.idx)
         self.robots_dir = os.path.join(self.channels_sitemaps_dir, "robots.txt")
 
     def copy_template(self):

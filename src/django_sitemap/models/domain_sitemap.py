@@ -2,6 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+from django.core.validators import RegexValidator
 from django.db import models
 
 from .channel import LanguageSitemap
@@ -14,8 +15,15 @@ class Channel(models.Model):
         return self.idx
 
 
+# The idx names the domain's directory under the sitemap root, so it holds slug characters only.
+domain_idx_validator = RegexValidator(
+    regex=r"^[A-Za-z0-9_-][A-Za-z0-9._-]*\Z",
+    message="Use letters, digits, '-', '_' and '.' (not as the first character) only.",
+)
+
+
 class DomainSitemap(models.Model):
-    idx = models.CharField(max_length=255, unique=True)
+    idx = models.CharField(max_length=255, unique=True, validators=[domain_idx_validator])
     channel = models.ForeignKey(Channel, on_delete=models.CASCADE, related_name="domain_sitemaps")
     domain_url = models.CharField(max_length=2056)
     languages = models.ManyToManyField("django_regional.Language")
