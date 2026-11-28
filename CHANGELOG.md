@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `DomainSitemap.idx` accepts slug characters only: letters, digits, `-`, `_` and `.` (not as the first character).
+  The rule runs on `full_clean` (Django admin, forms), so existing rows keep loading; migration `0014` records the
+  validator and changes no column.
+- Generation writes only inside the sitemap roots: the domain directory is built from the idx in one place and an idx
+  that does not name a directory inside `sitemap/` or `sitemap-processing/` stops generation for that domain with a
+  logged error, before anything is written or removed.
+
 ## 4.0.2 — 2026-10-27
 
 - Docs: `SITEMAP_ROBOTS_TEMPLATE_PATH` (default: the bundled `templates/admin/robots.txt`) is documented. The file
