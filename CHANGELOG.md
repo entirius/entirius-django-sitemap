@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.0.3 — 2026-11-29
 
 - `DomainSitemap.idx` accepts slug characters only: letters, digits, `-`, `_` and `.` (not as the first character).
   The rule runs on `full_clean` (Django admin, forms), so existing rows keep loading; migration `0014` records the
