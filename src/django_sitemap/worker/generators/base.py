@@ -12,6 +12,7 @@ from tqdm import tqdm
 
 from django_sitemap import settings
 from django_sitemap.models import DomainSitemap, FileSplitMode, LanguageSitemap
+from django_sitemap.worker.generators.paths import domain_dir
 
 
 class BaseSitemapGenerator(ProcessLoggerMixin, ABC):
@@ -145,7 +146,7 @@ class BaseSitemapGenerator(ProcessLoggerMixin, ABC):
     def save_xml(self, data: ET.Element, filename: str):
         if not os.path.exists(settings.TEMPORARY_PATH):
             os.makedirs(settings.TEMPORARY_PATH)
-        channel_dir = os.path.join(settings.TEMPORARY_PATH, self.domain_sitemap.idx)
+        channel_dir = domain_dir(settings.TEMPORARY_PATH, self.domain_sitemap.idx)
         if not os.path.exists(channel_dir):
             os.makedirs(channel_dir)
 

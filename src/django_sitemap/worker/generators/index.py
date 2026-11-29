@@ -10,6 +10,7 @@ from process_logger import ProcessLogger
 
 from django_sitemap import settings
 from django_sitemap.worker.generators.base import BaseSitemapGenerator
+from django_sitemap.worker.generators.paths import domain_dir
 
 
 class IndexSitemapGenerator(BaseSitemapGenerator):
@@ -27,7 +28,7 @@ class IndexSitemapGenerator(BaseSitemapGenerator):
     def __init__(self, *args, **kwargs):
         super().__init__("index", *args, **kwargs)
         self.set_logger(ProcessLogger("INDEX_SITEMAP_GENERATOR", module="django_sitemap"))
-        self.temp_dir = os.path.join(settings.TEMPORARY_PATH, self.domain_sitemap.idx)
+        self.temp_dir = domain_dir(settings.TEMPORARY_PATH, self.domain_sitemap.idx)
 
     def _list_sitemap_files(self) -> list[str]:
         """Every generated sitemap .xml in the domain's temp dir, excluding the index itself."""

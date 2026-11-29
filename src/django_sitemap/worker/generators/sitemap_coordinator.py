@@ -8,6 +8,7 @@ from datetime import datetime
 
 import pytz
 from django.utils import timezone
+from process_logger import ProcessLogger
 
 from django_sitemap import settings
 from django_sitemap.models import DomainSitemap
@@ -15,6 +16,7 @@ from django_sitemap.worker.generators.category import CategorySitemapGenerator
 from django_sitemap.worker.generators.contentdb import ContentDBSitemapGenerator
 from django_sitemap.worker.generators.faq import FaqSitemapGenerator
 from django_sitemap.worker.generators.index import IndexSitemapGenerator
+from django_sitemap.worker.generators.paths import domain_dir
 from django_sitemap.worker.generators.product import ProductSitemapGenerator
 from django_sitemap.worker.generators.robots import RobotsTxtGenerator
 
@@ -27,6 +29,7 @@ class SitemapCoordinator:
 
     def __init__(self, domain_sitemap: DomainSitemap):
         self.domain_sitemap = domain_sitemap
+        self.channel_temp_dir, self.channel_dir = self._domain_dirs(domain_sitemap.idx)
         self.generators = {
             "product": ProductSitemapGenerator(domain_sitemap),
             "category": CategorySitemapGenerator(domain_sitemap),
@@ -35,8 +38,15 @@ class SitemapCoordinator:
             "index": IndexSitemapGenerator(domain_sitemap),
             "robots": RobotsTxtGenerator(domain_sitemap),
         }
-        self.channel_temp_dir = os.path.join(settings.TEMPORARY_PATH, domain_sitemap.idx)
-        self.channel_dir = os.path.join(settings.SITEMAP_PATH, domain_sitemap.idx)
+
+    @staticmethod
+    def _domain_dirs(idx: str) -> tuple[str, str]:
+        """The temporary and the final directory of a domain; an idx outside the roots is logged and refused."""
+        try:
+            return domain_dir(settings.TEMPORARY_PATH, idx), domain_dir(settings.SITEMAP_PATH, idx)
+        except ValueError as exc:
+            ProcessLogger("SITEMAP_COORDINATOR", module="django_sitemap").error(str(exc))
+            raise
 
     def get_timezone(self) -> pytz.timezone:
         timezone_name = settings.TIMEZONE
