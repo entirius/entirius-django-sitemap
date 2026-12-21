@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- FAQ `lastmod` follows the text, not every write: the translation's `content_updated_at` for a language that has a
+  translation, else the item's (django_faq 2.2.0+). A reorder or an activation no longer moves it. With an older
+  django_faq it stays `modified_at`.
+
 ## 4.0.3 — 2026-11-29
 
 - `DomainSitemap.idx` accepts slug characters only: letters, digits, `-`, `_` and `.` (not as the first character).

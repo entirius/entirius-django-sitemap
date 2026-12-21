@@ -59,6 +59,23 @@ class FaqSitemapGenerator(BaseSitemapGenerator):
                 return t9n.url_key
         return item.url_key
 
+    @staticmethod
+    def _resolve_lastmod(item, language_iso2: str):
+        """Return when the text served in this language last changed.
+
+        django_faq 2.2.0+ keeps ``content_updated_at`` on the item and on each translation; it moves only when the
+        question, answer or short answer changes. The translation's date wins when a translation exists for the
+        language, else the base item's. Older django_faq has no such field: fall back to ``item.modified_at``.
+        """
+        target = language_iso2.lower()
+        for t9n in item.translations.all():
+            if t9n.language.iso2.lower() == target:
+                translated = getattr(t9n, "content_updated_at", None)
+                if translated is not None:
+                    return translated
+                break
+        return getattr(item, "content_updated_at", None) or item.modified_at
+
     def _add_item_to_urlset(self, urlset: ET.Element, item, base_url: str, language_iso2: str):
         try:
             url_key = self._resolve_url_key(item, language_iso2)
@@ -67,7 +84,7 @@ class FaqSitemapGenerator(BaseSitemapGenerator):
             loc = ET.SubElement(url, "loc")
             lastmod = ET.SubElement(url, "lastmod")
             loc.text = f"{base_url}{url_key}"
-            lastmod.text = item.modified_at.isoformat()
+            lastmod.text = self._resolve_lastmod(item, language_iso2).isoformat()
         except Exception as e:
             self.logger.exception(e)
         finally:

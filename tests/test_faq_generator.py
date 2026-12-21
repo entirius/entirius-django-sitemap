@@ -6,6 +6,7 @@
 
 import os
 import xml.etree.ElementTree as ET
+from datetime import UTC, datetime
 from unittest import mock
 
 import pytest
@@ -154,7 +155,8 @@ def test_generate_skips_languages_when_no_active_items(generator, faq_channel, t
 
 
 @pytest.mark.django_db
-def test_lastmod_uses_item_modified_at(generator, faq_channel, language_sitemap, tmp_path, monkeypatch):
+def test_lastmod_uses_item_date(generator, faq_channel, language_sitemap, tmp_path, monkeypatch):
+    """content_updated_at when django_faq has it (2.2.0+), modified_at before that."""
     monkeypatch.setattr(sitemap_settings, "SITEMAP_PATH", str(tmp_path / "sitemap") + "/")
     monkeypatch.setattr(sitemap_settings, "TEMPORARY_PATH", str(tmp_path / "tmp") + "/")
     language_sitemap.file_split_mode = FileSplitMode.PER_LANGUAGE
@@ -168,7 +170,41 @@ def test_lastmod_uses_item_modified_at(generator, faq_channel, language_sitemap,
     item.refresh_from_db()  # ensure DB-rounded value matches what generator read
     out_dir = tmp_path / "tmp" / "europe-domain"
     lastmods = _read_lastmods(out_dir / "django_faq-1-en.xml")
-    assert lastmods == [item.modified_at.isoformat()]
+    expected = getattr(item, "content_updated_at", None) or item.modified_at
+    assert lastmods == [expected.isoformat()]
+
+
+_HAS_CONTENT_DATE = any(f.name == "content_updated_at" for f in FaqItemT9N._meta.get_fields())
+
+
+@pytest.mark.django_db
+@pytest.mark.skipif(not _HAS_CONTENT_DATE, reason="django_faq without content_updated_at (before 2.2.0)")
+def test_lastmod_follows_text_date_per_language(
+    generator, faq_channel, language_sitemap, lang_en, tmp_path, monkeypatch
+):
+    """EN has a translation: its text date. PL has none: the base item's text date. A position-only save of the
+    item moves modified_at but not the text dates, so it must not move lastmod."""
+    monkeypatch.setattr(sitemap_settings, "SITEMAP_PATH", str(tmp_path / "sitemap") + "/")
+    monkeypatch.setattr(sitemap_settings, "TEMPORARY_PATH", str(tmp_path / "tmp") + "/")
+    language_sitemap.file_split_mode = FileSplitMode.PER_LANGUAGE
+    language_sitemap.save()
+    generator.sitemap_channel.refresh_from_db()
+
+    base_date = datetime(2025, 3, 1, 12, 0, tzinfo=UTC)
+    en_date = datetime(2025, 6, 1, 12, 0, tzinfo=UTC)
+    item = FaqItem.objects.create(url_key="item-1", question="Q?", answer="A.", is_active=True)
+    t9n = FaqItemT9N.objects.create(item=item, language=lang_en, question="EN Q?", answer="EN A.")
+    FaqItem.objects.filter(pk=item.pk).update(content_updated_at=base_date)
+    FaqItemT9N.objects.filter(pk=t9n.pk).update(content_updated_at=en_date)
+    item = FaqItem.objects.get(pk=item.pk)
+    item.position = 5
+    item.save()
+
+    generator.generate()
+
+    out_dir = tmp_path / "tmp" / "europe-domain"
+    assert _read_lastmods(out_dir / "django_faq-1-en.xml") == [en_date.isoformat()]
+    assert _read_lastmods(out_dir / "django_faq-1-pl.xml") == [base_date.isoformat()]
 
 
 @pytest.mark.django_db
