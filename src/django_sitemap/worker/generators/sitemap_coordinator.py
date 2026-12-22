@@ -88,6 +88,10 @@ class SitemapCoordinator:
     def generate(self):
         self.check_settings()
         self.prepare_temporary_channel_directory()
+        if self.generators["product"].pim_shop is None:
+            ProcessLogger("SITEMAP_COORDINATOR", module="django_sitemap").warning(
+                f"PIM has no channel idx={self.domain_sitemap.channel.idx}. No products and categories go to the sitemap."
+            )
         self.generators["product"].generate()
         self.generators["category"].generate()
         self.generators["contentdb"].generate()

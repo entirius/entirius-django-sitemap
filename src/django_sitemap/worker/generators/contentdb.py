@@ -47,8 +47,17 @@ class ContentDBSitemapGenerator(BaseSitemapGenerator):
             return []
 
         content_types = [slug for slug in self.sitemap_channel.contentdb_content_types_to_process.keys()]
-        return ContentDBPage.get_active_drafts_pages(
+        drafts = ContentDBPage.get_active_drafts_pages(
             language_iso2, self.sitemap_channel.contentdb_access_rights, content_types
+        )
+        return ContentDBPage.filter_by_channel(drafts, self.channel_idx)
+
+    def _warn_when_channel_unknown(self):
+        """Pages of a channel are matched by its idx, so an unknown idx leaves only the public pages."""
+        if ContentDBPage.is_channel_known(self.channel_idx):
+            return
+        self.logger.warning(
+            f"ContentDB has no channel idx={self.channel_idx}. Only pages without channels go to the sitemap."
         )
 
     def _get_route_url(self, content_type: str) -> str:
@@ -81,7 +90,7 @@ class ContentDBSitemapGenerator(BaseSitemapGenerator):
                     formatted_url = self._get_formatted_lang_url(formatted_url, language_iso2)
                     formatted_url = self._get_formatted_currency_url(formatted_url, currency)
                     contentdb_url = f"{formatted_url}{route.url}"
-                    lastmod_value = draft.content.updated_at.isoformat()
+                    lastmod_value = draft.published_content_updated_at.isoformat()
                     url = ET.SubElement(urlset, "url")
                     ET.SubElement(url, "loc").text = contentdb_url
                     ET.SubElement(url, "lastmod").text = lastmod_value
@@ -140,6 +149,7 @@ class ContentDBSitemapGenerator(BaseSitemapGenerator):
             return
 
         try:
+            self._warn_when_channel_unknown()
             for language_iso2 in self._get_shop_languages():
                 drafts = self.get_active_drafts_pages(language_iso2)
                 if not drafts:
