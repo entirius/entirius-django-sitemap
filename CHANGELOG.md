@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- ContentDB pages are back in the sitemap. Since 4.0.0 no `django_contentdb-*.xml` was written: a wrong import left the
+  page query without its models, and the error went only to the process log.
+- ContentDB pages with `contentdb_access_rights` set: the filter raised `TypeError` on the current Django.
+- ContentDB pages are found when ContentDB and django-regional write the language code in different case (`PL`, `pl`).
+- ContentDB pages follow the channel, as in the ContentDB public API: the pages of the sitemap's channel and those
+  without channels. A page of another channel only is left out. When ContentDB does not know the channel's idx, the
+  process log says so.
+
 ## 4.1.0 — 2026-12-22
 
 - FAQ `lastmod` follows the text, not every write: it is the `content_updated_at` the public FAQ API returns for the
