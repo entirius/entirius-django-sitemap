@@ -90,7 +90,7 @@ class ContentDBSitemapGenerator(BaseSitemapGenerator):
                     formatted_url = self._get_formatted_lang_url(formatted_url, language_iso2)
                     formatted_url = self._get_formatted_currency_url(formatted_url, currency)
                     contentdb_url = f"{formatted_url}{route.url}"
-                    lastmod_value = draft.content.updated_at.isoformat()
+                    lastmod_value = draft.published_content_updated_at.isoformat()
                     url = ET.SubElement(urlset, "url")
                     ET.SubElement(url, "loc").text = contentdb_url
                     ET.SubElement(url, "lastmod").text = lastmod_value
