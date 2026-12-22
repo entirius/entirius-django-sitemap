@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.1.0 — 2026-12-22
+
+- FAQ `lastmod` follows the text, not every write: it is the `content_updated_at` the public FAQ API returns for the
+  same item and language, from django-faq's `resolve_translation()`. A reorder or an activation no longer moves it.
+- An FAQ item that fails to resolve is logged and skipped; it no longer leaves a half-built `<url>` in the file.
+- The `faq` extra needs entirius-django-faq 2.2.0 or newer. An older one has no text date: every FAQ item would be
+  logged as an error and left out of the sitemap.
+
 ## 4.0.3 — 2026-11-29
 
 - `DomainSitemap.idx` accepts slug characters only: letters, digits, `-`, `_` and `.` (not as the first character).

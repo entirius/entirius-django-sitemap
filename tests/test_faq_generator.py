@@ -6,10 +6,14 @@
 
 import os
 import xml.etree.ElementTree as ET
+from datetime import UTC, datetime
 from unittest import mock
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django_faq.models import FaqItem, FaqItemT9N
+from django_faq.services.item_service import resolve_translation
 
 from django_sitemap import settings as sitemap_settings
 from django_sitemap.models import FileSplitMode
@@ -154,7 +158,7 @@ def test_generate_skips_languages_when_no_active_items(generator, faq_channel, t
 
 
 @pytest.mark.django_db
-def test_lastmod_uses_item_modified_at(generator, faq_channel, language_sitemap, tmp_path, monkeypatch):
+def test_lastmod_uses_item_date(generator, faq_channel, language_sitemap, tmp_path, monkeypatch):
     monkeypatch.setattr(sitemap_settings, "SITEMAP_PATH", str(tmp_path / "sitemap") + "/")
     monkeypatch.setattr(sitemap_settings, "TEMPORARY_PATH", str(tmp_path / "tmp") + "/")
     language_sitemap.file_split_mode = FileSplitMode.PER_LANGUAGE
@@ -168,7 +172,99 @@ def test_lastmod_uses_item_modified_at(generator, faq_channel, language_sitemap,
     item.refresh_from_db()  # ensure DB-rounded value matches what generator read
     out_dir = tmp_path / "tmp" / "europe-domain"
     lastmods = _read_lastmods(out_dir / "django_faq-1-en.xml")
-    assert lastmods == [item.modified_at.isoformat()]
+    assert lastmods == [item.content_updated_at.isoformat()]
+
+
+@pytest.mark.django_db
+def test_lastmod_follows_text_date_per_language(
+    generator, faq_channel, language_sitemap, lang_pl, tmp_path, monkeypatch
+):
+    """PL has a translation: its text date. EN has none: the base item's text date. A position-only save of the
+    item moves modified_at but not the text dates, so it must not move lastmod."""
+    monkeypatch.setattr(sitemap_settings, "SITEMAP_PATH", str(tmp_path / "sitemap") + "/")
+    monkeypatch.setattr(sitemap_settings, "TEMPORARY_PATH", str(tmp_path / "tmp") + "/")
+    language_sitemap.file_split_mode = FileSplitMode.PER_LANGUAGE
+    language_sitemap.save()
+    generator.sitemap_channel.refresh_from_db()
+
+    base_date = datetime(2025, 3, 1, 12, 0, tzinfo=UTC)
+    pl_date = datetime(2025, 6, 1, 12, 0, tzinfo=UTC)
+    item = FaqItem.objects.create(url_key="item-1", question="Q?", answer="A.", is_active=True)
+    t9n = FaqItemT9N.objects.create(item=item, language=lang_pl, question="PL Q?", answer="PL A.")
+    FaqItem.objects.filter(pk=item.pk).update(content_updated_at=base_date)
+    FaqItemT9N.objects.filter(pk=t9n.pk).update(content_updated_at=pl_date)
+    item = FaqItem.objects.get(pk=item.pk)
+    item.position = 5
+    item.save()
+
+    generator.generate()
+
+    out_dir = tmp_path / "tmp" / "europe-domain"
+    assert _read_lastmods(out_dir / "django_faq-1-en.xml") == [base_date.isoformat()]
+    assert _read_lastmods(out_dir / "django_faq-1-pl.xml") == [pl_date.isoformat()]
+
+
+BASE_DATE = datetime(2025, 6, 1, 12, 0, tzinfo=UTC)
+T9N_DATE = datetime(2025, 3, 1, 12, 0, tzinfo=UTC)
+FULL_ROW = {"url_key": "t9n-slug", "question": "T9N Q?", "answer": "T9N A.", "short_answer": "T9N S."}
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("row_language", "row", "expected"),
+    [
+        (None, {}, ("item-1", BASE_DATE)),
+        ("en", FULL_ROW, ("item-1", T9N_DATE)),
+        ("pl", {**FULL_ROW, "short_answer": ""}, ("t9n-slug", BASE_DATE)),
+        ("pl", FULL_ROW, ("t9n-slug", T9N_DATE)),
+    ],
+    ids=["no-row", "default-language-row", "partial-translation", "complete-translation"],
+)
+def test_pl_entry_equals_resolve_translation(
+    generator, faq_channel, language_sitemap, tmp_path, monkeypatch, row_language, row, expected
+):
+    """The PL sitemap entry carries the slug and date the public FAQ API returns for PL."""
+    monkeypatch.setattr(sitemap_settings, "SITEMAP_PATH", str(tmp_path / "sitemap") + "/")
+    monkeypatch.setattr(sitemap_settings, "TEMPORARY_PATH", str(tmp_path / "tmp") + "/")
+    language_sitemap.file_split_mode = FileSplitMode.PER_LANGUAGE
+    language_sitemap.save()
+    generator.sitemap_channel.refresh_from_db()
+
+    item = FaqItem.objects.create(
+        url_key="item-1", question="Q?", answer="A.", short_answer="S.", content_updated_at=BASE_DATE
+    )
+    if row_language:
+        language = faq_channel.languages.get(iso2=row_language)
+        FaqItemT9N.objects.create(item=item, language=language, content_updated_at=T9N_DATE, **row)
+
+    generator.generate()
+
+    resolved = resolve_translation(item, faq_channel, "pl")
+    assert (resolved["url_key"], resolved["content_updated_at"]) == expected
+    xml_path = tmp_path / "tmp" / "europe-domain" / "django_faq-1-pl.xml"
+    assert _read_urlset(xml_path) == [f"https://example.com/pl/faq/{resolved['url_key']}"]
+    assert _read_lastmods(xml_path) == [resolved["content_updated_at"].isoformat()]
+
+
+@pytest.mark.django_db
+def test_query_count_does_not_grow_with_items(generator, faq_channel, lang_en, tmp_path, monkeypatch):
+    monkeypatch.setattr(sitemap_settings, "SITEMAP_PATH", str(tmp_path / "sitemap") + "/")
+    monkeypatch.setattr(sitemap_settings, "TEMPORARY_PATH", str(tmp_path / "tmp") + "/")
+
+    def add_items(start: int, stop: int) -> None:
+        for i in range(start, stop):
+            item = FaqItem.objects.create(url_key=f"item-{i}", question="Q?", answer="A.")
+            FaqItemT9N.objects.create(item=item, language=lang_en, question="EN Q?", answer="")
+
+    def count_queries() -> int:
+        with CaptureQueriesContext(connection) as queries:
+            generator.generate()
+        return len(queries)
+
+    add_items(0, 1)
+    with_one_item = count_queries()
+    add_items(1, 6)
+    assert count_queries() == with_one_item
 
 
 @pytest.mark.django_db

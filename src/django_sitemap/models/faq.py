@@ -29,8 +29,8 @@ class FaqPage(models.Model):
           item.is_active = True
           AND (group is None OR (group.is_active AND (group.channels=channel OR group.channels empty)))
 
-        Items come with translations prefetched (only the columns the sitemap generator
-        needs to resolve per-language url_key with fallback to base item.url_key).
+        Items come with translations and their languages prefetched, as django_faq's
+        resolve_translation() needs them to run without queries.
 
         Callers must not invoke this when django_faq is not installed — the generator
         guards on FAQ_PACKAGE before reaching this code path.
@@ -38,10 +38,7 @@ class FaqPage(models.Model):
         if channel is None:
             return FaqItem.objects.none()
 
-        t9n_prefetch = Prefetch(
-            "translations",
-            queryset=FaqItemT9N.objects.select_related("language").only("pk", "item_id", "language__iso2", "url_key"),
-        )
+        t9n_prefetch = Prefetch("translations", queryset=FaqItemT9N.objects.select_related("language"))
         return (
             FaqItem.objects.filter(is_active=True)
             .filter(

@@ -1,6 +1,6 @@
 [project]
 name = "entirius-django-sitemap"
-version = "4.0.3"
+version = "4.1.0"
 description = "Multilingual XML sitemap and robots.txt generator for Entirius storefronts: products, categories, content, FAQ"
 keywords = ["django", "ecommerce", "entirius", "sitemap", "robots-txt", "seo", "multilingual"]
 classifiers = [
@@ -39,7 +39,7 @@ test = [
 # Soft integrations: generators degrade gracefully (skip + log) when the app is absent.
 pim       = ["entirius-django-pim>=3.0.0"]
 contentdb = ["entirius-django-contentdb>=5.0.0"]
-faq       = ["entirius-django-faq>=2.0.0"]
+faq       = ["entirius-django-faq>=2.2.0"]
 
 [project.urls]
 Homepage = "https://docs.entirius.com/"
