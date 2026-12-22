@@ -1,10 +1,7 @@
 # Changelog
 
-## Unreleased
+## 4.1.0 — 2026-12-22
 
-- **Before the release:** entirius-django-faq 2.2.0 has to be on PyPI. Then delete `[tool.uv]` and
-  `[tool.uv.sources]` from `pyproject.toml`, run `uv lock`, and delete this line. Until then uv takes django-faq
-  from a pinned commit and the `faq` extra of this version cannot be installed from PyPI.
 - FAQ `lastmod` follows the text, not every write: it is the `content_updated_at` the public FAQ API returns for the
   same item and language, from django-faq's `resolve_translation()`. A reorder or an activation no longer moves it.
 - An FAQ item that fails to resolve is logged and skipped; it no longer leaves a half-built `<url>` in the file.

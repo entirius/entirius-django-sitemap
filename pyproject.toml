@@ -1,6 +1,6 @@
 [project]
 name = "entirius-django-sitemap"
-version = "4.0.3"
+version = "4.1.0"
 description = "Multilingual XML sitemap and robots.txt generator for Entirius storefronts: products, categories, content, FAQ"
 keywords = ["django", "ecommerce", "entirius", "sitemap", "robots-txt", "seo", "multilingual"]
 classifiers = [
@@ -51,14 +51,6 @@ Issues = "https://github.com/entirius/entirius-django-sitemap/issues"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
-
-# Until entirius-django-faq 2.2.0 is on PyPI, uv (CI, local) takes django-faq from this commit: the override lifts the
-# >=2.2.0 floor for uv only, the published wheel keeps it. Release step: delete both tables and run `uv lock`.
-[tool.uv]
-override-dependencies = ["entirius-django-faq"]
-
-[tool.uv.sources]
-entirius-django-faq = { git = "https://github.com/entirius/entirius-django-faq", rev = "bda628ff88239910806521a23ad21d365cff0f62" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/django_sitemap"]

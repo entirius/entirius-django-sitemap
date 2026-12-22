@@ -7,9 +7,6 @@ resolution-markers = [
     "python_full_version < '3.11.5'",
 ]
 
-[manifest]
-overrides = [{ name = "entirius-django-faq", git = "https://github.com/entirius/entirius-django-faq?rev=bda628ff88239910806521a23ad21d365cff0f62" }]
-
 [[package]]
 name = "amqp"
 version = "5.3.1"
@@ -528,8 +525,8 @@ wheels = [
 
 [[package]]
 name = "entirius-django-faq"
-version = "2.1.2"
-source = { git = "https://github.com/entirius/entirius-django-faq?rev=bda628ff88239910806521a23ad21d365cff0f62#bda628ff88239910806521a23ad21d365cff0f62" }
+version = "2.2.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django", version = "5.2.18", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "django", version = "6.0.9", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -540,6 +537,10 @@ dependencies = [
     { name = "entirius-django-utils" },
     { name = "pillow" },
     { name = "pydantic" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ee/d6/bc1c5824d8675c82de4ea2cf2dff71bac564e2bd5ccd4456a947da3f6dd9/entirius_django_faq-2.2.0.tar.gz", hash = "sha256:4804a9e558c89ca21296d38bad50ca0667ccee83767480719179a19e436dd42a", size = 99839, upload-time = "2026-12-22T09:31:15.227Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8f/12/84006d646e1554b473207f4d0ce3a3a6cb8f0bad227d4b13018758013587/entirius_django_faq-2.2.0-py3-none-any.whl", hash = "sha256:76f26a07c96112eff2bdae1afbee41d7249dfa2b9f3d39bb93438dba2f6d1f2c", size = 50206, upload-time = "2026-12-22T09:31:14.133Z" },
 ]
 
 [[package]]
@@ -598,7 +599,7 @@ wheels = [
 
 [[package]]
 name = "entirius-django-sitemap"
-version = "4.0.3"
+version = "4.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "django", version = "5.2.18", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -635,7 +636,7 @@ requires-dist = [
     { name = "dj-database-url", marker = "extra == 'test'" },
     { name = "django", specifier = ">=4.0.0" },
     { name = "entirius-django-contentdb", marker = "extra == 'contentdb'", specifier = ">=5.0.0" },
-    { name = "entirius-django-faq", marker = "extra == 'faq'", git = "https://github.com/entirius/entirius-django-faq?rev=bda628ff88239910806521a23ad21d365cff0f62" },
+    { name = "entirius-django-faq", marker = "extra == 'faq'", specifier = ">=2.2.0" },
     { name = "entirius-django-pim", marker = "extra == 'pim'", specifier = ">=3.0.0" },
     { name = "entirius-django-regional", specifier = ">=2.0.1" },
     { name = "entirius-py-process-logger", specifier = ">=2.0.0" },
