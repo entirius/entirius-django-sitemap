@@ -11,14 +11,18 @@ from django_sitemap import settings
 from django_sitemap.models.faq import FaqPage
 from django_sitemap.worker.generators.base import BaseSitemapGenerator
 
+try:
+    from django_faq.services.item_service import resolve_translation
+except ImportError:
+    resolve_translation = None
+
 
 class FaqSitemapGenerator(BaseSitemapGenerator):
     """
     Sitemap generator for FAQ items.
 
-    Each item produces one URL per channel language. The url_key segment is resolved
-    per-language: FaqItemT9N.url_key wins when non-empty, otherwise falls back to the
-    base FaqItem.url_key (which is the default-language slug).
+    Each item produces one URL per channel language. The url_key segment and lastmod come from
+    django_faq's resolve_translation(), the same function the public FAQ API answers with.
     """
 
     def __init__(self, *args, **kwargs):
@@ -47,44 +51,17 @@ class FaqSitemapGenerator(BaseSitemapGenerator):
         base = self._get_formatted_lang_url(base, language_iso2)
         return self._get_formatted_currency_url(base, currency)
 
-    @staticmethod
-    def _resolve_url_key(item, language_iso2: str) -> str:
-        """Return T9N url_key for this language when non-empty, else base item.url_key.
-
-        Relies on item.translations being prefetched (see FaqPage.get_active_items).
-        """
-        target = language_iso2.lower()
-        for t9n in item.translations.all():
-            if t9n.language.iso2.lower() == target and t9n.url_key:
-                return t9n.url_key
-        return item.url_key
-
-    @staticmethod
-    def _resolve_lastmod(item, language_iso2: str):
-        """Return when the text served in this language last changed.
-
-        django_faq 2.2.0+ keeps ``content_updated_at`` on the item and on each translation; it moves only when the
-        question, answer or short answer changes. The translation's date wins when a translation exists for the
-        language, else the base item's. Older django_faq has no such field: fall back to ``item.modified_at``.
-        """
-        target = language_iso2.lower()
-        for t9n in item.translations.all():
-            if t9n.language.iso2.lower() == target:
-                translated = getattr(t9n, "content_updated_at", None)
-                if translated is not None:
-                    return translated
-                break
-        return getattr(item, "content_updated_at", None) or item.modified_at
-
     def _add_item_to_urlset(self, urlset: ET.Element, item, base_url: str, language_iso2: str):
         try:
-            url_key = self._resolve_url_key(item, language_iso2)
-            self._add_log_params(url_key=url_key, language=language_iso2)
+            self._add_log_params(url_key=item.url_key, language=language_iso2)
+            # Resolved before the <url> element exists: an error skips the item, no half-built entry stays behind.
+            resolved = resolve_translation(item, self._faq_channel, language_iso2)
+            lastmod_text = resolved["content_updated_at"].isoformat()
             url = ET.SubElement(urlset, "url")
             loc = ET.SubElement(url, "loc")
             lastmod = ET.SubElement(url, "lastmod")
-            loc.text = f"{base_url}{url_key}"
-            lastmod.text = self._resolve_lastmod(item, language_iso2).isoformat()
+            loc.text = f"{base_url}{resolved['url_key']}"
+            lastmod.text = lastmod_text
         except Exception as e:
             self.logger.exception(e)
         finally:

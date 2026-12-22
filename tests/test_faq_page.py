@@ -83,9 +83,9 @@ def test_distinct_no_duplicates_when_group_in_multiple_channels(faq_channel, oth
 
 @pytest.mark.django_db
 def test_prefetches_translations_no_n_plus_one(faq_channel, django_assert_num_queries):
-    """Translations are prefetched so the generator can resolve per-language url_key
-    without firing one query per (item, language) pair."""
+    """resolve_translation() runs on the prefetched items without one query per (item, language) pair."""
     from django_faq.models import FaqItemT9N
+    from django_faq.services.item_service import resolve_translation
 
     lang_en = faq_channel.default_language
     for i in range(5):
@@ -96,9 +96,5 @@ def test_prefetches_translations_no_n_plus_one(faq_channel, django_assert_num_qu
     # Two queries total: one for items, one for the prefetched translations (with language).
     with django_assert_num_queries(2):
         for item in qs:
-            _ = item.pk
-            _ = item.url_key
-            _ = item.modified_at
-            for t9n in item.translations.all():
-                _ = t9n.url_key
-                _ = t9n.language.iso2
+            resolve_translation(item, faq_channel, "en")
+            resolve_translation(item, faq_channel, "pl")

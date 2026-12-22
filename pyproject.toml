@@ -39,7 +39,7 @@ test = [
 # Soft integrations: generators degrade gracefully (skip + log) when the app is absent.
 pim       = ["entirius-django-pim>=3.0.0"]
 contentdb = ["entirius-django-contentdb>=5.0.0"]
-faq       = ["entirius-django-faq>=2.0.0"]
+faq       = ["entirius-django-faq>=2.2.0"]
 
 [project.urls]
 Homepage = "https://docs.entirius.com/"
@@ -51,6 +51,14 @@ Issues = "https://github.com/entirius/entirius-django-sitemap/issues"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+# Until entirius-django-faq 2.2.0 is on PyPI, uv (CI, local) takes django-faq from this commit: the override lifts the
+# >=2.2.0 floor for uv only, the published wheel keeps it. Release step: delete both tables and run `uv lock`.
+[tool.uv]
+override-dependencies = ["entirius-django-faq"]
+
+[tool.uv.sources]
+entirius-django-faq = { git = "https://github.com/entirius/entirius-django-faq", rev = "9fac69ee060d83504cf54f84e73c39727f303b44" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/django_sitemap"]

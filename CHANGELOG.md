@@ -2,9 +2,14 @@
 
 ## Unreleased
 
-- FAQ `lastmod` follows the text, not every write: the translation's `content_updated_at` for a language that has a
-  translation, else the item's (django_faq 2.2.0+). A reorder or an activation no longer moves it. With an older
-  django_faq it stays `modified_at`.
+- **Before the release:** entirius-django-faq 2.2.0 has to be on PyPI. Then delete `[tool.uv]` and
+  `[tool.uv.sources]` from `pyproject.toml`, run `uv lock`, and delete this line. Until then uv takes django-faq
+  from a pinned commit and the `faq` extra of this version cannot be installed from PyPI.
+- FAQ `lastmod` follows the text, not every write: it is the `content_updated_at` the public FAQ API returns for the
+  same item and language, from django-faq's `resolve_translation()`. A reorder or an activation no longer moves it.
+- An FAQ item that fails to resolve is logged and skipped; it no longer leaves a half-built `<url>` in the file.
+- The `faq` extra needs entirius-django-faq 2.2.0 or newer. An older one has no text date: every FAQ item would be
+  logged as an error and left out of the sitemap.
 
 ## 4.0.3 — 2026-11-29
 
