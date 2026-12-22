@@ -58,7 +58,7 @@ build-backend = "hatchling.build"
 override-dependencies = ["entirius-django-faq"]
 
 [tool.uv.sources]
-entirius-django-faq = { git = "https://github.com/entirius/entirius-django-faq", rev = "9fac69ee060d83504cf54f84e73c39727f303b44" }
+entirius-django-faq = { git = "https://github.com/entirius/entirius-django-faq", rev = "bda628ff88239910806521a23ad21d365cff0f62" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/django_sitemap"]
