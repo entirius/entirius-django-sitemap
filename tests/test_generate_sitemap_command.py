@@ -69,10 +69,8 @@ def page():
     Published.objects.create(draft=draft, content=Content.objects.create())
 
 
-@pytest.mark.django_db
-def test_every_source_is_in_the_sitemap(
-    catalog, page, faq_channel, domain_sitemap, language_sitemap, tmp_path, monkeypatch
-):
+@pytest.fixture
+def generate(page, faq_channel, domain_sitemap, language_sitemap, tmp_path, monkeypatch):
     monkeypatch.setattr(sitemap_settings, "SITEMAP_PATH", str(tmp_path / "sitemap") + "/")
     monkeypatch.setattr(sitemap_settings, "TEMPORARY_PATH", str(tmp_path / "tmp") + "/")
     FaqItem.objects.create(url_key="pytanie", question="Q?", answer="A.", is_active=True)
@@ -80,12 +78,24 @@ def test_every_source_is_in_the_sitemap(
     language_sitemap.contentdb_content_types_to_process = {"blog": "blog"}
     language_sitemap.save()
 
-    call_command("generate_sitemap", sitemap=True)
+    def _generate() -> set[str]:
+        call_command("generate_sitemap", sitemap=True)
+        files = (tmp_path / "sitemap").rglob("*-pl.xml")
+        return {loc.text for file in files for loc in ET.parse(file).getroot().iter(_LOC)}
 
-    files = (tmp_path / "sitemap").rglob("*-pl.xml")
-    assert {loc.text for file in files for loc in ET.parse(file).getroot().iter(_LOC)} == {
+    return _generate
+
+
+@pytest.mark.django_db
+def test_every_source_is_in_the_sitemap(catalog, generate):
+    assert generate() == {
         "https://example.com/pl/p/kubek",
         "https://example.com/pl/c/kubki",
         "https://example.com/pl/faq/pytanie",
         "https://example.com/blog/wpis",
     }
+
+
+@pytest.mark.django_db
+def test_channel_without_pim_still_gets_pages_and_faq(generate):
+    assert generate() == {"https://example.com/pl/faq/pytanie", "https://example.com/blog/wpis"}
