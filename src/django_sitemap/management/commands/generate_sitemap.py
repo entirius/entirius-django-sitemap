@@ -20,11 +20,9 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--domain_idx", type=str, help="Idx of DomainSitemap to generate for")
         parser.add_argument(
-            "--sitemap", type=bool, action=BooleanOptionalAction, help="Only generate bundle sitemap", default=None
+            "--sitemap", action=BooleanOptionalAction, help="Only generate bundle sitemap", default=None
         )
-        parser.add_argument(
-            "--robots", type=bool, action=BooleanOptionalAction, help="Only generate robots.txt", default=None
-        )
+        parser.add_argument("--robots", action=BooleanOptionalAction, help="Only generate robots.txt", default=None)
 
     def handle(self, *args, **options):
         domain_idx = options["domain_idx"]
