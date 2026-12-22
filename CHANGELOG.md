@@ -1,9 +1,11 @@
 # Changelog
 
-## 4.1.1 — 2026-12-22
+## Unreleased
 
 ### Fixed
 
+- A channel that PIM does not have no longer stops `generate_sitemap` with an `AttributeError`: content pages, FAQ and
+  the index are written, products and categories are left out and the process log says so.
 - ContentDB pages are back in the sitemap. Since 4.0.0 no `django_contentdb-*.xml` was written: a wrong import left the
   page query without its models, and the error went only to the process log.
 - ContentDB pages with `contentdb_access_rights` set: the filter raised `TypeError` on the current Django.

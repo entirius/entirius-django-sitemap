@@ -37,16 +37,13 @@ class BaseSitemapGenerator(ProcessLoggerMixin, ABC):
             os.makedirs(settings.SITEMAP_PATH)
 
     def _get_pim_shop(self):
+        """The PIM channel with the sitemap's idx, None without PIM or for a channel PIM does not have."""
         if not self.pim_shop:
             try:
                 from django_pim.models import Shop
             except ImportError:
                 return None
-            try:
-                self.pim_shop = Shop.objects.get(idx=self.channel_idx)
-            except Shop.DoesNotExist:
-                self.logger.error(f"Shop with idx {self.channel_idx} does not exist.")
-                raise
+            self.pim_shop = Shop.objects.filter(idx=self.channel_idx).first()
         return self.pim_shop
 
     def _get_shop_languages(self) -> list[str]:
