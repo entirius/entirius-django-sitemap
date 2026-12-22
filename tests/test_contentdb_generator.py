@@ -5,9 +5,11 @@
 """ContentDB pages end up in the sitemap file, with the filters of the language, access right and channel."""
 
 import xml.etree.ElementTree as ET
+from datetime import UTC, datetime
 from unittest import mock
 
 import pytest
+from django.test import RequestFactory
 from django_contentdb.models import (
     AccessRights,
     AttributeSet,
@@ -19,6 +21,7 @@ from django_contentdb.models import (
     Published,
     Route,
 )
+from django_contentdb.views.public import ROPublishedViewSet
 
 from django_sitemap import settings as sitemap_settings
 from django_sitemap.models import FileSplitMode
@@ -82,6 +85,21 @@ def test_published_page_is_in_the_sitemap(add_page, generate):
     add_page("first-post")
     add_page("not-published", published=False)
     assert generate() == ["https://example.com/blog/first-post"]
+
+
+def test_lastmod_is_the_date_of_the_published_version(add_page, generate, tmp_path):
+    """The draft was saved later and an older version exists: the page still shows the newest published one."""
+    draft = add_page("first-post")
+    newest = Published.objects.create(draft=draft, content=Content.objects.create())
+    for content, month in ((draft.published.last().content, 1), (newest.content, 3), (draft.content, 9)):
+        Content.objects.filter(pk=content.pk).update(updated_at=datetime(2025, month, 1, 12, 0, tzinfo=UTC))
+    generate()
+    path = tmp_path / "tmp" / "europe-domain" / "django_contentdb-1-pl.xml"
+    lastmods = [datetime.fromisoformat(el.text) for el in ET.parse(path).getroot().iter(f"{_SM_NS}lastmod")]
+
+    response = ROPublishedViewSet.as_view({"get": "list"})(RequestFactory().get("/"), content_type="blog")
+    api_dates = [datetime.fromisoformat(item["updated_at"]) for item in response.data["data"]]
+    assert lastmods == api_dates == [datetime(2025, 3, 1, 12, 0, tzinfo=UTC)]
 
 
 def test_access_rights_limit_the_pages(add_page, generate):

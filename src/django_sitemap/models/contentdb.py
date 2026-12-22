@@ -3,9 +3,9 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 try:
-    from django_sitemap.settings import ContentType, Draft, Route
+    from django_sitemap.settings import ContentType, Draft, Published, Route
 except ImportError:  # no ContentDB installed
-    ContentType = Draft = Route = None
+    ContentType = Draft = Published = Route = None
 
 from django.db import models
 from django.db.models import OuterRef, Q, Subquery
@@ -23,13 +23,23 @@ class ContentDBPage(models.Model):
     @classmethod
     def get_active_drafts_pages(cls, language_iso2, access_rights: list[str] = None, content_types: list[str] = None):
         """
-        Get all active published pages with routes
+        Get all active published pages with routes.
+
+        Each draft carries ``published_content_updated_at``: the date of its newest published version, the one the
+        ContentDB public API returns as ``updated_at``. A draft saved without publishing does not move it.
         """
         if Draft is None:
             return []
 
         drafts = (
             Draft.objects.select_related("content")
+            .annotate(
+                published_content_updated_at=Subquery(
+                    Published.objects.filter(draft=OuterRef("pk"))
+                    .order_by("-content_id")
+                    .values("content__updated_at")[:1]
+                )
+            )
             .filter(routes__isnull=False)
             .filter(content__isnull=False, published__isnull=False)
             .filter(language__iso2__iexact=language_iso2)

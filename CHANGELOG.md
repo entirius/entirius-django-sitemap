@@ -11,6 +11,8 @@
 - ContentDB pages follow the channel, as in the ContentDB public API: the pages of the sitemap's channel and those
   without channels. A page of another channel only is left out. When ContentDB does not know the channel's idx, the
   process log says so.
+- `lastmod` of a ContentDB page is the date of its published version, the `updated_at` of the ContentDB public API, which
+  a storefront shows as `dateModified`. It was the date of the draft, so saving a draft without publishing moved it.
 
 ## 4.1.0 — 2026-12-22
 
